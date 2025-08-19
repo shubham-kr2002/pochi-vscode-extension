@@ -1,0 +1,157 @@
+# Pochi - Your Intelligent VS Code Assistant
+
+Enhance your coding workflow with Pochi, an intelligent chatbot extension for VS Code. Pochi analyzes your active code and provides context-aware suggestions, explanations, and code snippets in real-time.
+
+## Features
+
+🐕 **Intelligent Chat Interface**: A beautiful, responsive chat panel that opens in a new tab alongside your code.
+
+🎯 **Context-Aware Responses**: Pochi automatically analyzes your current file, selected code, and workspace to provide relevant suggestions.
+
+⚡ **Real-Time Analysis**: Get instant help with your code without leaving your editor.
+
+🎨 **Theme Integration**: Fully supports VS Code's light, dark, and high-contrast themes.
+
+💬 **Multiple Interaction Methods**:
+- Chat in a dedicated tab that opens beside your code
+- Right-click on selected code to ask questions
+- Use keyboard shortcuts for quick access
+- Status bar integration for easy access
+
+## Quick Start
+
+1. **Open Pochi Chat**: Click the Pochi icon in the status bar or use `Ctrl+Shift+Alt+P` (Mac: `Cmd+Shift+Alt+P`)
+2. **Ask Questions**: Type your question in the chat input and press Enter
+3. **Get Context Help**: Select code and use `Ctrl+Shift+Q` (Mac: `Cmd+Shift+Q`) to ask about it
+4. **File Explanations**: Right-click in any file and select "Ask Pochi to Explain This File"
+
+## Available Commands
+
+- **Pochi: Open Chat** - Open the chat panel
+- **Pochi: Clear Chat** - Clear the chat history
+- **Pochi: Ask About Selection** - Ask Pochi about selected code
+- **Pochi: Explain This File** - Get an explanation of the current file
+
+## Keyboard Shortcuts
+
+- `Ctrl+Shift+Alt+P` (Mac: `Cmd+Shift+Alt+P`) - Open Pochi Chat in new tab
+- `Ctrl+Shift+Q` (Mac: `Cmd+Shift+Q`) - Ask about selected code
+- `Enter` - Send message in chat
+- `Shift+Enter` - New line in chat input
+- `Escape` - Clear chat input
+
+## Settings
+
+Configure Pochi through VS Code's settings:
+
+- `pochi.enableAutoGreeting` - Show welcome message when chat opens (default: true)
+- `pochi.responseDelay` - Response delay in milliseconds (default: 1500)
+- `pochi.maxHistorySize` - Maximum chat history size (default: 1000)
+- `pochi.enableContextualResponses` - Include file context in responses (default: true)
+
+## Usage Examples
+
+### Basic Chat
+Simply type questions like:
+- "How do I implement a binary search?"
+- "What's wrong with this function?"
+- "Explain this error message"
+
+### Context-Aware Queries
+With a file open or code selected:
+- "Optimize this code"
+- "Add error handling"
+- "Convert to TypeScript"
+- "Write unit tests for this"
+
+## Architecture
+
+### Core Components
+
+1. **Extension Host** (`extension.ts`)
+   - Manages extension lifecycle
+   - Registers commands and webview providers
+   - Handles VS Code integration
+
+2. **Chat View Provider** (`chatViewProvider.ts`)
+   - Manages the webview panel
+   - Handles message routing between extension and UI
+   - Provides context analysis and response generation
+
+3. **Chat WebView** (`webview/chat.html`)
+   - Complete HTML/CSS/JS chat interface
+   - Theme integration and responsive design
+   - State management and persistence
+   - Accessibility features
+
+### Key Features
+
+- **Theme Integration**: Automatically adapts to VS Code's active theme
+- **State Persistence**: Chat history survives panel closure and reload
+- **Context Analysis**: Automatically includes relevant file and workspace information
+- **Performance Optimized**: Efficient DOM updates and memory management
+- **Accessibility**: Full keyboard navigation and screen reader support
+- **Security**: Strict Content Security Policy (CSP) implementation
+
+## Development
+
+### Building
+```bash
+npm run compile    # Build once
+npm run watch      # Watch mode for development
+```
+
+### Testing
+```bash
+npm test          # Run all tests
+```
+
+### Packaging
+```bash
+npm run package   # Create production build
+```
+
+## Current Implementation Status
+
+✅ **Completed Features**:
+- Complete chat UI with VS Code theme integration
+- Webview provider with message handling
+- Context analysis (current file, selection, workspace)
+- Command registration and keyboard shortcuts
+- Configuration settings
+- State persistence
+- Responsive design
+- Accessibility features
+- Error handling
+
+🔄 **Placeholder Components** (Ready for Integration):
+- AI response generation (currently simulated)
+- External API integration points
+- Advanced context analysis
+
+## Future Enhancements
+
+- AI model integration (OpenAI, Claude, etc.)
+- Advanced code analysis
+- Multi-file context understanding
+- Code generation and refactoring
+- Integration with debugging workflow
+- Custom response templates
+- Export/import chat sessions
+
+## Technical Details
+
+- **Framework**: VS Code Extension API
+- **Language**: TypeScript
+- **Build**: esbuild for fast bundling
+- **UI**: HTML/CSS/JavaScript webview
+- **Testing**: VS Code Test Runner
+- **Linting**: ESLint with TypeScript rules
+
+---
+
+## Contributing
+
+This extension is built with modern web technologies and follows VS Code extension best practices. The codebase is modular and well-documented, making it easy to extend and customize.
+
+**Enjoy coding with Pochi! 🐕**

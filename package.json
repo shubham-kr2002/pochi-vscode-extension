@@ -1,0 +1,166 @@
+{
+  "name": "my-pochi",
+  "displayName": "pochi",
+  "description": "Enhance your coding workflow with Pochi, an intelligent chatbot extension for VS Code. Pochi analyzes your active code and provides context-aware suggestions, explanations, and code snippets in real-time. Simply open the chat panel, ask a question about your code, and receive instant, relevant help. It’s like having a helpful coding assistant right in your editor.",
+  "version": "0.0.1",
+  "engines": {
+    "vscode": "^1.103.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "main": "./dist/extension.js",
+  "contributes": {
+    "commands": [
+      {
+        "command": "my-pochi.helloWorld",
+        "title": "Hello World",
+        "category": "Pochi"
+      },
+      {
+        "command": "my-pochi.openChat",
+        "title": "Open Chat",
+        "category": "Pochi",
+        "icon": "$(comment-discussion)"
+      },
+      {
+        "command": "my-pochi.clearChat",
+        "title": "Clear Chat",
+        "category": "Pochi",
+        "icon": "$(clear-all)"
+      },
+      {
+        "command": "my-pochi.askAboutSelection",
+        "title": "Ask Pochi About Selection",
+        "category": "Pochi",
+        "icon": "$(question)"
+      },
+      {
+        "command": "my-pochi.explainFile",
+        "title": "Ask Pochi to Explain This File",
+        "category": "Pochi",
+        "icon": "$(file-text)"
+      }
+    ],
+    "menus": {
+      "editor/context": [
+        {
+          "command": "my-pochi.askAboutSelection",
+          "when": "editorHasSelection",
+          "group": "pochi@1"
+        },
+        {
+          "command": "my-pochi.explainFile",
+          "when": "editorTextFocus",
+          "group": "pochi@2"
+        }
+      ],
+      "editor/title": [
+        {
+          "command": "my-pochi.explainFile",
+          "when": "editorTextFocus",
+          "group": "navigation@10"
+        }
+      ],
+      "commandPalette": [
+        {
+          "command": "my-pochi.askAboutSelection",
+          "when": "editorHasSelection"
+        }
+      ]
+    },
+    "keybindings": [
+      {
+        "command": "my-pochi.openChat",
+        "key": "ctrl+shift+alt+p",
+        "mac": "cmd+shift+alt+p",
+        "when": "!inQuickOpen"
+      },
+      {
+        "command": "my-pochi.askAboutSelection",
+        "key": "ctrl+shift+q",
+        "mac": "cmd+shift+q",
+        "when": "editorHasSelection"
+      }
+    ],
+    "configuration": {
+      "title": "Pochi",
+      "properties": {
+        "pochi.enableAutoGreeting": {
+          "type": "boolean",
+          "default": true,
+          "description": "Show welcome message when Pochi chat opens"
+        },
+        "pochi.responseDelay": {
+          "type": "number",
+          "default": 1500,
+          "minimum": 500,
+          "maximum": 5000,
+          "description": "Response delay in milliseconds (simulates processing time)"
+        },
+        "pochi.maxHistorySize": {
+          "type": "number",
+          "default": 1000,
+          "minimum": 100,
+          "maximum": 5000,
+          "description": "Maximum number of messages to keep in chat history"
+        },
+        "pochi.enableContextualResponses": {
+          "type": "boolean",
+          "default": true,
+          "description": "Include current file context in responses"
+        },
+        "pochi.enableTypingIndicator": {
+          "type": "boolean",
+          "default": true,
+          "description": "Show typing indicator when assistant is generating a response"
+        },
+        "pochi.enableFeedback": {
+          "type": "boolean",
+          "default": true,
+          "description": "Enable feedback buttons (thumbs up/down) for assistant responses"
+        },
+        "pochi.enableMarkdown": {
+          "type": "boolean",
+          "default": true,
+          "description": "Enable markdown rendering in chat messages"
+        },
+        "pochi.enableSyntaxHighlighting": {
+          "type": "boolean",
+          "default": true,
+          "description": "Enable syntax highlighting for code blocks"
+        }
+      }
+    }
+  },
+  "scripts": {
+    "vscode:prepublish": "npm run package",
+    "compile": "npm run check-types && npm run lint && node esbuild.js",
+    "watch": "npm-run-all -p watch:*",
+    "watch:esbuild": "node esbuild.js --watch",
+    "watch:tsc": "tsc --noEmit --watch --project tsconfig.json",
+    "package": "npm run check-types && npm run lint && node esbuild.js --production",
+    "compile-tests": "tsc -p . --outDir out",
+    "watch-tests": "tsc -p . -w --outDir out",
+    "pretest": "npm run compile-tests && npm run compile && npm run lint",
+    "check-types": "tsc --noEmit",
+    "lint": "eslint src",
+    "test": "vscode-test"
+  },
+  "devDependencies": {
+    "@types/vscode": "^1.103.0",
+    "@types/mocha": "^10.0.10",
+    "@types/node": "22.x",
+    "@typescript-eslint/eslint-plugin": "^8.39.0",
+    "@typescript-eslint/parser": "^8.39.0",
+    "eslint": "^9.32.0",
+    "esbuild": "^0.25.8",
+    "npm-run-all": "^4.1.5",
+    "typescript": "^5.9.2",
+    "@vscode/test-cli": "^0.0.11",
+    "@vscode/test-electron": "^2.5.2"
+  }
+}

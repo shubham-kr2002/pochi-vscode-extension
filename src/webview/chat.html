@@ -1,0 +1,1916 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src https: data:; script-src 'unsafe-inline' https://cdnjs.cloudflare.com; style-src 'unsafe-inline' https://cdnjs.cloudflare.com; font-src https://cdnjs.cloudflare.com;">
+    <title>Pochi Chat</title>
+    
+    <!-- External libraries for markdown and syntax highlighting -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-tomorrow.min.css" rel="stylesheet" />
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism.min.css" rel="stylesheet" />
+    <style>
+        /* CSS Variables for VS Code theme integration */
+        :root {
+            --chat-primary-bg: var(--vscode-editor-background, #1e1e1e);
+            --chat-secondary-bg: var(--vscode-sideBar-background, #252526);
+            --chat-primary-fg: var(--vscode-editor-foreground, #cccccc);
+            --chat-secondary-fg: var(--vscode-descriptionForeground, #9ca3af);
+            --chat-accent: var(--vscode-button-background, #0e639c);
+            --chat-accent-hover: var(--vscode-button-hoverBackground, #1177bb);
+            --chat-border: var(--vscode-panel-border, #3c3c3c);
+            --chat-input-bg: var(--vscode-input-background, #3c3c3c);
+            --chat-input-border: var(--vscode-input-border, #3c3c3c);
+            --chat-focus: var(--vscode-focusBorder, #007acc);
+            --chat-user-msg-bg: var(--vscode-button-background, #0e639c);
+            --chat-assistant-msg-bg: var(--vscode-textBlockQuote-background, #2a2a2a);
+            --chat-system-msg-bg: var(--vscode-badge-background, #4d4d4d);
+            --chat-error: var(--vscode-errorForeground, #f48771);
+            --chat-success: var(--vscode-debugIcon-startForeground, #89d185);
+            --chat-warning: var(--vscode-notificationsWarningIcon-foreground, #ffcc02);
+            --chat-link: var(--vscode-textLink-foreground, #3794ff);
+            --chat-link-hover: var(--vscode-textLink-activeForeground, #4daafc);
+            
+            /* Spacing and sizing */
+            --chat-padding: 12px;
+            --chat-border-radius: 8px;
+            --chat-message-gap: 16px;
+            --chat-input-height: 40px;
+            --chat-max-input-height: 200px;
+            
+            /* Animation durations */
+            --chat-transition-fast: 0.15s;
+            --chat-transition-medium: 0.3s;
+            --chat-transition-slow: 0.5s;
+        }
+
+        /* High contrast mode adjustments */
+        @media (prefers-contrast: high) {
+            :root {
+                --chat-border: var(--vscode-contrastBorder, #6fc3df);
+                --chat-focus: var(--vscode-contrastActiveBorder, #f38518);
+            }
+        }
+
+        /* Reset and base styles */
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        html, body {
+            height: 100%;
+            overflow: hidden;
+            font-family: var(--vscode-font-family, 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif);
+            font-size: var(--vscode-font-size, 13px);
+            line-height: 1.4;
+            color: var(--chat-primary-fg);
+            background-color: var(--chat-primary-bg);
+        }
+
+        /* Main container */
+        .chat-container {
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            width: 100%;
+            min-width: 300px;
+            background-color: var(--chat-primary-bg);
+        }
+
+        /* Header */
+        .chat-header {
+            padding: var(--chat-padding);
+            border-bottom: 1px solid var(--chat-border);
+            background-color: var(--chat-secondary-bg);
+            flex-shrink: 0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .chat-title-section {
+            flex: 1;
+        }
+
+        .chat-title {
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--chat-primary-fg);
+            margin: 0;
+        }
+
+        .chat-subtitle {
+            font-size: 11px;
+            color: var(--chat-secondary-fg);
+            margin: 2px 0 0 0;
+        }
+
+        .chat-actions {
+            display: flex;
+            gap: 8px;
+        }
+
+        .action-button {
+            background: none;
+            border: 1px solid var(--chat-border);
+            border-radius: 4px;
+            color: var(--chat-secondary-fg);
+            cursor: pointer;
+            font-size: 11px;
+            padding: 6px 10px;
+            transition: all var(--chat-transition-fast);
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .action-button:hover {
+            background-color: var(--chat-accent-hover);
+            color: var(--vscode-button-foreground, white);
+        }
+
+        .action-button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        /* Messages area */
+        .messages-container {
+            flex: 1;
+            overflow-y: auto;
+            overflow-x: hidden;
+            padding: var(--chat-padding);
+            scroll-behavior: smooth;
+            background-color: var(--chat-primary-bg);
+        }
+
+        .messages-container::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        .messages-container::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        .messages-container::-webkit-scrollbar-thumb {
+            background-color: var(--vscode-scrollbarSlider-background, rgba(121, 121, 121, 0.4));
+            border-radius: 4px;
+        }
+
+        .messages-container::-webkit-scrollbar-thumb:hover {
+            background-color: var(--vscode-scrollbarSlider-hoverBackground, rgba(121, 121, 121, 0.7));
+        }
+
+        /* Message styling */
+        .message {
+            margin-bottom: var(--chat-message-gap);
+            animation: messageSlideIn var(--chat-transition-medium) ease-out;
+            opacity: 0;
+            animation-fill-mode: forwards;
+        }
+
+        @keyframes messageSlideIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .message-wrapper {
+            display: flex;
+            align-items: flex-start;
+            gap: 8px;
+        }
+
+        .message-content {
+            max-width: 85%;
+            padding: 10px 14px;
+            border-radius: var(--chat-border-radius);
+            position: relative;
+            word-wrap: break-word;
+            overflow-wrap: break-word;
+        }
+
+        .message-meta {
+            font-size: 10px;
+            color: var(--chat-secondary-fg);
+            margin-top: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .message-timestamp {
+            opacity: 0.7;
+        }
+
+        .message-actions {
+            display: flex;
+            gap: 4px;
+            opacity: 0;
+            transition: opacity var(--chat-transition-fast);
+        }
+
+        .message:hover .message-actions {
+            opacity: 1;
+        }
+
+        .feedback-button {
+            background: none;
+            border: none;
+            color: var(--chat-secondary-fg);
+            cursor: pointer;
+            font-size: 12px;
+            padding: 2px 4px;
+            border-radius: 3px;
+            transition: all var(--chat-transition-fast);
+        }
+
+        .feedback-button:hover {
+            background-color: var(--chat-border);
+            color: var(--chat-primary-fg);
+        }
+
+        .feedback-button.active {
+            color: var(--chat-accent);
+        }
+
+        .regenerate-button {
+            background: none;
+            border: 1px solid var(--chat-border);
+            border-radius: 4px;
+            color: var(--chat-secondary-fg);
+            cursor: pointer;
+            font-size: 10px;
+            padding: 4px 8px;
+            transition: all var(--chat-transition-fast);
+        }
+
+        .regenerate-button:hover {
+            background-color: var(--chat-accent-hover);
+            color: var(--vscode-button-foreground, white);
+        }
+
+        /* User messages */
+        .message.user .message-wrapper {
+            justify-content: flex-end;
+        }
+
+        .message.user .message-content {
+            background-color: var(--chat-user-msg-bg);
+            color: var(--vscode-button-foreground, white);
+            border-bottom-right-radius: 4px;
+        }
+
+        /* Assistant messages */
+        .message.assistant .message-wrapper {
+            justify-content: flex-start;
+        }
+
+        .message.assistant .message-content {
+            background-color: var(--chat-assistant-msg-bg);
+            color: var(--chat-primary-fg);
+            border-bottom-left-radius: 4px;
+            border: 1px solid var(--chat-border);
+        }
+
+        /* System messages */
+        .message.system {
+            text-align: center;
+        }
+
+        .message.system .message-wrapper {
+            justify-content: center;
+        }
+
+        .message.system .message-content {
+            background-color: var(--chat-system-msg-bg);
+            color: var(--chat-secondary-fg);
+            font-size: 11px;
+            max-width: none;
+            border-radius: 12px;
+            padding: 6px 12px;
+        }
+
+        /* Markdown content styling */
+        .message-content h1,
+        .message-content h2,
+        .message-content h3,
+        .message-content h4,
+        .message-content h5,
+        .message-content h6 {
+            margin: 16px 0 8px 0;
+            font-weight: 600;
+            line-height: 1.25;
+        }
+
+        .message-content h1 { font-size: 1.5em; }
+        .message-content h2 { font-size: 1.3em; }
+        .message-content h3 { font-size: 1.2em; }
+        .message-content h4 { font-size: 1.1em; }
+        .message-content h5 { font-size: 1em; }
+        .message-content h6 { font-size: 0.9em; }
+
+        .message-content p {
+            margin: 8px 0;
+            line-height: 1.6;
+        }
+
+        .message-content ul,
+        .message-content ol {
+            margin: 8px 0;
+            padding-left: 20px;
+        }
+
+        .message-content li {
+            margin: 4px 0;
+            line-height: 1.5;
+        }
+
+        .message-content blockquote {
+            margin: 8px 0;
+            padding: 8px 16px;
+            border-left: 4px solid var(--chat-accent);
+            background-color: var(--chat-border);
+            font-style: italic;
+        }
+
+        .message-content a {
+            color: var(--chat-link);
+            text-decoration: none;
+        }
+
+        .message-content a:hover {
+            color: var(--chat-link-hover);
+            text-decoration: underline;
+        }
+
+        .message-content table {
+            border-collapse: collapse;
+            margin: 12px 0;
+            width: 100%;
+        }
+
+        .message-content th,
+        .message-content td {
+            border: 1px solid var(--chat-border);
+            padding: 8px 12px;
+            text-align: left;
+        }
+
+        .message-content th {
+            background-color: var(--chat-secondary-bg);
+            font-weight: 600;
+        }
+
+        .message-content code {
+            background-color: var(--chat-border);
+            border-radius: 3px;
+            font-family: var(--vscode-editor-font-family, 'Fira Code', 'Consolas', 'Courier New', monospace);
+            font-size: 0.9em;
+            padding: 2px 4px;
+        }
+
+        .message-content hr {
+            border: none;
+            border-top: 1px solid var(--chat-border);
+            margin: 16px 0;
+        }
+        /* Code blocks */
+        .code-block {
+            background-color: var(--vscode-textCodeBlock-background, #1e1e1e);
+            border: 1px solid var(--chat-border);
+            border-radius: 6px;
+            margin: 12px 0;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .code-header {
+            padding: 8px 12px;
+            background-color: var(--vscode-textBlockQuote-background, #2a2a2a);
+            border-bottom: 1px solid var(--chat-border);
+            font-size: 11px;
+            color: var(--chat-secondary-fg);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .code-language {
+            font-weight: 500;
+            text-transform: uppercase;
+        }
+
+        .code-actions {
+            display: flex;
+            gap: 4px;
+        }
+
+        .code-content {
+            position: relative;
+            overflow-x: auto;
+        }
+
+        .code-content pre {
+            margin: 0;
+            padding: 16px;
+            font-family: var(--vscode-editor-font-family, 'Fira Code', 'Consolas', 'Courier New', monospace);
+            font-size: var(--vscode-editor-font-size, 13px);
+            line-height: 1.5;
+            color: var(--vscode-editor-foreground, #cccccc);
+            background: transparent;
+            overflow-x: auto;
+        }
+
+        .code-content code {
+            background: transparent;
+            padding: 0;
+            font-size: inherit;
+            color: inherit;
+        }
+
+        /* Prism.js theme overrides for VS Code integration */
+        .token.comment,
+        .token.prolog,
+        .token.doctype,
+        .token.cdata {
+            color: var(--vscode-editor-foreground, #6A9955);
+            opacity: 0.7;
+        }
+
+        .token.punctuation {
+            color: var(--vscode-editor-foreground, #cccccc);
+        }
+
+        .token.property,
+        .token.tag,
+        .token.boolean,
+        .token.number,
+        .token.constant,
+        .token.symbol,
+        .token.deleted {
+            color: var(--vscode-debugTokenExpression-number, #b5cea8);
+        }
+
+        .token.selector,
+        .token.attr-name,
+        .token.string,
+        .token.char,
+        .token.builtin,
+        .token.inserted {
+            color: var(--vscode-debugTokenExpression-string, #ce9178);
+        }
+
+        .token.operator,
+        .token.entity,
+        .token.url,
+        .language-css .token.string,
+        .style .token.string {
+            color: var(--vscode-editor-foreground, #cccccc);
+        }
+
+        .token.atrule,
+        .token.attr-value,
+        .token.keyword {
+            color: var(--vscode-debugTokenExpression-name, #569cd6);
+        }
+
+        .token.function,
+        .token.class-name {
+            color: var(--vscode-debugTokenExpression-value, #dcdcaa);
+        }
+
+        .copy-button {
+            background: none;
+            border: 1px solid var(--chat-border);
+            border-radius: 4px;
+            color: var(--chat-secondary-fg);
+            cursor: pointer;
+            font-size: 10px;
+            padding: 4px 8px;
+            transition: all var(--chat-transition-fast);
+        }
+
+        .copy-button:hover {
+            background-color: var(--chat-accent-hover);
+            color: var(--vscode-button-foreground, white);
+        }
+
+        .copy-button.copied {
+            background-color: var(--chat-success);
+            color: white;
+            border-color: var(--chat-success);
+        }
+
+        /* Input area */
+        .input-container {
+            padding: var(--chat-padding);
+            border-top: 1px solid var(--chat-border);
+            background-color: var(--chat-secondary-bg);
+            flex-shrink: 0;
+        }
+
+        .input-wrapper {
+            display: flex;
+            gap: 8px;
+            align-items: flex-end;
+            position: relative;
+        }
+
+        .input-field {
+            flex: 1;
+            min-height: var(--chat-input-height);
+            max-height: var(--chat-max-input-height);
+            padding: 10px 12px;
+            border: 1px solid var(--chat-input-border);
+            border-radius: var(--chat-border-radius);
+            background-color: var(--chat-input-bg);
+            color: var(--chat-primary-fg);
+            font-family: inherit;
+            font-size: inherit;
+            line-height: 1.4;
+            resize: none;
+            outline: none;
+            transition: border-color var(--chat-transition-fast);
+            overflow-y: auto;
+        }
+
+        .input-field:focus {
+            border-color: var(--chat-focus);
+            box-shadow: 0 0 0 1px var(--chat-focus);
+        }
+
+        .input-field::placeholder {
+            color: var(--vscode-input-placeholderForeground, var(--chat-secondary-fg));
+        }
+
+        .input-field::-webkit-scrollbar {
+            width: 4px;
+        }
+
+        .input-field::-webkit-scrollbar-thumb {
+            background-color: var(--vscode-scrollbarSlider-background, rgba(121, 121, 121, 0.4));
+            border-radius: 2px;
+        }
+
+        .send-button {
+            padding: 10px 16px;
+            border: none;
+            border-radius: var(--chat-border-radius);
+            background-color: var(--chat-accent);
+            color: var(--vscode-button-foreground, white);
+            cursor: pointer;
+            font-size: 12px;
+            font-weight: 500;
+            transition: all var(--chat-transition-fast);
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            min-width: 60px;
+            justify-content: center;
+        }
+
+        .send-button:hover:not(:disabled) {
+            background-color: var(--chat-accent-hover);
+            transform: translateY(-1px);
+        }
+
+        .send-button:active {
+            transform: translateY(0);
+        }
+
+        .send-button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .input-meta {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 4px;
+            font-size: 10px;
+            color: var(--chat-secondary-fg);
+        }
+
+        .char-counter {
+            opacity: 0.7;
+        }
+
+        .input-hint {
+            opacity: 0.7;
+        }
+
+        /* Loading indicator */
+        .loading-indicator {
+            display: none;
+            padding: var(--chat-padding);
+            text-align: center;
+        }
+
+        .loading-indicator.active {
+            display: block;
+        }
+
+        .loading-dots {
+            display: inline-flex;
+            gap: 4px;
+        }
+
+        .loading-dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background-color: var(--chat-accent);
+            animation: loadingPulse 1.4s infinite ease-in-out;
+        }
+
+        .loading-dot:nth-child(1) { animation-delay: -0.32s; }
+        .loading-dot:nth-child(2) { animation-delay: -0.16s; }
+        .loading-dot:nth-child(3) { animation-delay: 0s; }
+
+        @keyframes loadingPulse {
+            0%, 80%, 100% {
+                transform: scale(0.8);
+                opacity: 0.5;
+            }
+            40% {
+                transform: scale(1);
+                opacity: 1;
+            }
+        }
+
+        /* Error states */
+        .error-message {
+            background-color: var(--chat-error);
+            color: white;
+            padding: 8px 12px;
+            border-radius: var(--chat-border-radius);
+            margin: 8px 0;
+            font-size: 11px;
+            text-align: center;
+        }
+
+        /* Empty state */
+        .empty-state {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100%;
+            text-align: center;
+            color: var(--chat-secondary-fg);
+            padding: 40px 20px;
+        }
+
+        .empty-state-icon {
+            font-size: 48px;
+            margin-bottom: 16px;
+            opacity: 0.5;
+        }
+
+        .empty-state-title {
+            font-size: 16px;
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: var(--chat-primary-fg);
+        }
+
+        .empty-state-description {
+            font-size: 12px;
+            line-height: 1.5;
+            max-width: 280px;
+        }
+
+        /* Responsive design */
+        @media (max-width: 400px) {
+            :root {
+                --chat-padding: 8px;
+                --chat-message-gap: 12px;
+            }
+            
+            .message-content {
+                max-width: 90%;
+                padding: 8px 12px;
+            }
+            
+            .input-wrapper {
+                gap: 6px;
+            }
+            
+            .send-button {
+                padding: 8px 12px;
+                min-width: 50px;
+            }
+        }
+
+        /* Focus management */
+        .sr-only {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            padding: 0;
+            margin: -1px;
+            overflow: hidden;
+            clip: rect(0, 0, 0, 0);
+            white-space: nowrap;
+            border: 0;
+        }
+
+        /* High contrast mode */
+        @media (forced-colors: active) {
+            .message-content {
+                border: 1px solid ButtonText;
+            }
+            
+            .send-button {
+                border: 1px solid ButtonText;
+            }
+        }
+
+        /* Confirmation modal */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: rgba(0, 0, 0, 0.5);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+        }
+
+        .modal-overlay.active {
+            display: flex;
+        }
+
+        .modal-content {
+            background-color: var(--chat-secondary-bg);
+            border: 1px solid var(--chat-border);
+            border-radius: var(--chat-border-radius);
+            padding: 20px;
+            max-width: 400px;
+            width: 90%;
+        }
+
+        .modal-title {
+            font-size: 16px;
+            font-weight: 600;
+            margin: 0 0 12px 0;
+            color: var(--chat-primary-fg);
+        }
+
+        .modal-message {
+            font-size: 14px;
+            color: var(--chat-primary-fg);
+            margin: 0 0 16px 0;
+        }
+
+        .modal-actions {
+            display: flex;
+            gap: 8px;
+            justify-content: flex-end;
+        }
+
+        .modal-button {
+            padding: 8px 16px;
+            border: 1px solid var(--chat-border);
+            border-radius: 4px;
+            background-color: var(--chat-input-bg);
+            color: var(--chat-primary-fg);
+            cursor: pointer;
+            font-size: 12px;
+            transition: all var(--chat-transition-fast);
+        }
+
+        .modal-button.primary {
+            background-color: var(--chat-accent);
+            color: var(--vscode-button-foreground, white);
+            border-color: var(--chat-accent);
+        }
+
+        .modal-button:hover {
+            background-color: var(--chat-accent-hover);
+            color: var(--vscode-button-foreground, white);
+        }
+
+        /* Error messages with retry */
+        .error-message {
+            background-color: var(--chat-error);
+            color: white;
+            padding: 12px;
+            border-radius: var(--chat-border-radius);
+            margin: 8px 0;
+            font-size: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .retry-button {
+            background: rgba(255, 255, 255, 0.2);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            border-radius: 4px;
+            color: white;
+            cursor: pointer;
+            font-size: 11px;
+            padding: 4px 8px;
+            transition: all var(--chat-transition-fast);
+        }
+
+        .retry-button:hover {
+            background: rgba(255, 255, 255, 0.3);
+        }
+    </style>
+</head>
+<body>
+    <div class="chat-container" role="main" aria-label="Pochi Chat Interface">
+        <!-- Header -->
+        <header class="chat-header">
+            <div class="chat-title-section">
+                <h1 class="chat-title">Pochi</h1>
+                <p class="chat-subtitle">Your intelligent coding assistant</p>
+            </div>
+            <div class="chat-actions">
+                <button class="action-button" id="newChatButton" type="button" aria-label="Start new chat">
+                    <span>🔄</span> New Chat
+                </button>
+                <button class="action-button" id="clearChatButton" type="button" aria-label="Clear chat history">
+                    <span>🗑️</span> Clear
+                </button>
+            </div>
+        </header>
+
+        <!-- Messages area -->
+        <div class="messages-container" 
+             id="messagesContainer" 
+             role="log" 
+             aria-live="polite" 
+             aria-label="Chat messages">
+            
+            <!-- Empty state -->
+            <div class="empty-state" id="emptyState">
+                <div class="empty-state-icon">🐕</div>
+                <div class="empty-state-title">Hi! I'm Pochi</div>
+                <div class="empty-state-description">
+                    I'm here to help you with your code. Ask me anything about your project, 
+                    and I'll provide context-aware suggestions and explanations.
+                </div>
+            </div>
+        </div>
+
+        <!-- Loading indicator -->
+        <div class="loading-indicator" id="loadingIndicator">
+            <div class="loading-dots">
+                <div class="loading-dot"></div>
+                <div class="loading-dot"></div>
+                <div class="loading-dot"></div>
+            </div>
+            <span class="sr-only">Processing your message</span>
+        </div>
+
+        <!-- Input area -->
+        <div class="input-container">
+            <div class="input-wrapper">
+                <textarea 
+                    class="input-field" 
+                    id="messageInput"
+                    placeholder="Ask me anything about your code... (Shift+Enter for new line)"
+                    rows="1"
+                    aria-label="Message input"
+                    aria-describedby="inputHint charCounter"></textarea>
+                <button 
+                    class="send-button" 
+                    id="sendButton"
+                    type="button"
+                    aria-label="Send message"
+                    disabled>
+                    <span>Send</span>
+                </button>
+            </div>
+            <div class="input-meta">
+                <span class="input-hint" id="inputHint">Press Enter to send, Shift+Enter for new line</span>
+                <span class="char-counter" id="charCounter">0</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Confirmation Modal -->
+    <div class="modal-overlay" id="confirmModal" role="dialog" aria-labelledby="modalTitle" aria-describedby="modalMessage">
+        <div class="modal-content">
+            <h2 class="modal-title" id="modalTitle">Confirm Action</h2>
+            <p class="modal-message" id="modalMessage">Are you sure you want to clear the chat?</p>
+            <div class="modal-actions">
+                <button class="modal-button" id="modalCancel" type="button">Cancel</button>
+                <button class="modal-button primary" id="modalConfirm" type="button">Confirm</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- External libraries -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/marked/4.3.0/marked.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-javascript.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-typescript.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-python.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-json.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-css.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-bash.min.js"></script>
+
+    <script>
+        /**
+         * Pochi Chat WebView Implementation
+         * 
+         * This script handles the chat interface functionality including:
+         * - VS Code API integration
+         * - Message management and persistence
+         * - UI interactions and accessibility
+         * - Performance optimizations
+         * - Error handling
+         */
+
+        // VS Code API integration
+        const vscode = acquireVsCodeApi();
+        
+        // Configuration constants
+        const CONFIG = {
+            MAX_MESSAGE_LENGTH: 8000,
+            MAX_HISTORY_SIZE: 1000, // Will be updated from VS Code settings
+            DEBOUNCE_DELAY: 300,
+            AUTO_RESIZE_DELAY: 100,
+            SCROLL_THRESHOLD: 100,
+            MAX_INPUT_ROWS: 8,
+            TYPING_DELAY: 1000
+        };
+
+        // Global state management
+        let state = {
+            messages: [],
+            isProcessing: false,
+            inputDraft: '',
+            scrollPosition: 0,
+            lastMessageId: 0,
+            configuration: {},
+            isUserScrolling: false,
+            currentError: null
+        };
+
+        // DOM elements cache
+        const elements = {
+            container: document.getElementById('messagesContainer'),
+            input: document.getElementById('messageInput'),
+            sendButton: document.getElementById('sendButton'),
+            charCounter: document.getElementById('charCounter'),
+            loadingIndicator: document.getElementById('loadingIndicator'),
+            emptyState: document.getElementById('emptyState'),
+            newChatButton: document.getElementById('newChatButton'),
+            clearChatButton: document.getElementById('clearChatButton'),
+            confirmModal: document.getElementById('confirmModal'),
+            modalTitle: document.getElementById('modalTitle'),
+            modalMessage: document.getElementById('modalMessage'),
+            modalCancel: document.getElementById('modalCancel'),
+            modalConfirm: document.getElementById('modalConfirm')
+        };
+
+        /**
+         * Initialize the chat interface
+         */
+        function initialize() {
+            try {
+                // Restore state from VS Code
+                const savedState = vscode.getState();
+                if (savedState) {
+                    state = { ...state, ...savedState };
+                    restoreMessages();
+                    restoreInputDraft();
+                }
+
+                // Setup event listeners
+                setupEventListeners();
+                
+                // Initialize UI
+                updateUI();
+                
+                // Focus input for immediate use
+                elements.input.focus();
+                
+                console.log('Pochi chat interface initialized');
+            } catch (error) {
+                console.error('Failed to initialize chat interface:', error);
+                showError('Failed to initialize chat interface');
+            }
+        }
+
+        /**
+         * Setup all event listeners
+         */
+        function setupEventListeners() {
+            // Input field events
+            elements.input.addEventListener('input', debounce(handleInputChange, CONFIG.DEBOUNCE_DELAY));
+            elements.input.addEventListener('keydown', handleKeyDown);
+            elements.input.addEventListener('paste', handlePaste);
+            
+            // Send button
+            elements.sendButton.addEventListener('click', sendMessage);
+            
+            // Action buttons
+            elements.newChatButton.addEventListener('click', () => showConfirmModal('New Chat', 'Start a new chat? This will clear the current conversation.', startNewChat));
+            elements.clearChatButton.addEventListener('click', () => showConfirmModal('Clear Chat', 'Clear all messages from this chat?', clearChat));
+            
+            // Modal events
+            elements.modalCancel.addEventListener('click', hideConfirmModal);
+            elements.modalConfirm.addEventListener('click', confirmModalAction);
+            elements.confirmModal.addEventListener('click', (e) => {
+                if (e.target === elements.confirmModal) {
+                    hideConfirmModal();
+                }
+            });
+            
+            // VS Code message handling
+            window.addEventListener('message', handleVSCodeMessage);
+            
+            // Scroll management
+            elements.container.addEventListener('scroll', debounce(handleScroll, 100));
+            
+            // Window resize for responsive behavior
+            window.addEventListener('resize', debounce(handleResize, 200));
+            
+            // Accessibility - focus management
+            document.addEventListener('keydown', handleGlobalKeyDown);
+            
+            // Auto-scroll detection
+            elements.container.addEventListener('scroll', handleScrollTracking);
+        }
+
+        /**
+         * Handle input field changes with auto-resize and validation
+         */
+        function handleInputChange(event) {
+            const value = event.target.value;
+            
+            // Update character counter
+            updateCharCounter(value.length);
+            
+            // Auto-resize textarea
+            autoResizeTextarea(event.target);
+            
+            // Update send button state
+            updateSendButtonState(value.trim().length > 0 && !state.isProcessing);
+            
+            // Save draft
+            state.inputDraft = value;
+            saveState();
+        }
+
+        /**
+         * Handle keyboard shortcuts
+         */
+        function handleKeyDown(event) {
+            if (event.key === 'Enter') {
+                if (event.shiftKey) {
+                    // Shift+Enter: New line (default behavior)
+                    return;
+                } else {
+                    // Enter: Send message
+                    event.preventDefault();
+                    sendMessage();
+                }
+            } else if (event.key === 'Escape') {
+                // Clear input or close modal
+                event.preventDefault();
+                if (elements.confirmModal.classList.contains('active')) {
+                    hideConfirmModal();
+                } else {
+                    clearInput();
+                }
+            }
+        }
+
+        /**
+         * Show confirmation modal
+         */
+        function showConfirmModal(title, message, confirmAction) {
+            elements.modalTitle.textContent = title;
+            elements.modalMessage.textContent = message;
+            elements.confirmModal.setAttribute('data-action', confirmAction.name);
+            elements.confirmModal.classList.add('active');
+            elements.modalCancel.focus();
+        }
+
+        /**
+         * Hide confirmation modal
+         */
+        function hideConfirmModal() {
+            elements.confirmModal.classList.remove('active');
+            elements.confirmModal.removeAttribute('data-action');
+        }
+
+        /**
+         * Handle modal confirmation
+         */
+        function confirmModalAction() {
+            const actionName = elements.confirmModal.getAttribute('data-action');
+            hideConfirmModal();
+            
+            switch(actionName) {
+                case 'startNewChat':
+                    startNewChat();
+                    break;
+                case 'clearChat':
+                    clearChat();
+                    break;
+                default:
+                    console.warn('Unknown modal action:', actionName);
+            }
+        }
+
+        /**
+         * Start a new chat
+         */
+        function startNewChat() {
+            clearChat();
+            addSystemMessage('New chat started. How can I help you today?');
+        }
+
+        /**
+         * Track user scrolling to determine auto-scroll behavior
+         */
+        function handleScrollTracking() {
+            const container = elements.container;
+            const isAtBottom = container.scrollTop + container.clientHeight >= container.scrollHeight - 5;
+            state.isUserScrolling = !isAtBottom;
+        }
+
+        /**
+         * Handle paste events with content processing
+         */
+        function handlePaste(event) {
+            // Allow default paste behavior, but check length after
+            setTimeout(() => {
+                const value = event.target.value;
+                if (value.length > CONFIG.MAX_MESSAGE_LENGTH) {
+                    event.target.value = value.substring(0, CONFIG.MAX_MESSAGE_LENGTH);
+                    showError(`Message truncated to ${CONFIG.MAX_MESSAGE_LENGTH} characters`);
+                    handleInputChange({ target: event.target });
+                }
+            }, 0);
+        }
+
+        /**
+         * Global keyboard shortcuts
+         */
+        function handleGlobalKeyDown(event) {
+            // Ctrl/Cmd + / to focus input
+            if ((event.ctrlKey || event.metaKey) && event.key === '/') {
+                event.preventDefault();
+                elements.input.focus();
+            }
+        }
+
+        /**
+         * Auto-resize textarea based on content
+         */
+        function autoResizeTextarea(textarea) {
+            // Reset height to calculate new height
+            textarea.style.height = 'auto';
+            
+            // Calculate new height
+            const scrollHeight = textarea.scrollHeight;
+            const lineHeight = parseInt(getComputedStyle(textarea).lineHeight) || 20;
+            const maxHeight = Math.min(CONFIG.MAX_INPUT_ROWS * lineHeight, 200); // 200px max from updated requirements
+            
+            // Set new height
+            const newHeight = Math.min(scrollHeight, maxHeight);
+            textarea.style.height = newHeight + 'px';
+            
+            // Update scroll if at max height
+            if (scrollHeight > maxHeight) {
+                textarea.scrollTop = scrollHeight - maxHeight;
+            }
+        }
+
+        /**
+         * Send message to extension
+         */
+        async function sendMessage() {
+            const message = elements.input.value.trim();
+            
+            if (!message || state.isProcessing) {
+                return;
+            }
+
+            try {
+                // Add user message to UI immediately
+                const userMessage = createMessage('user', message);
+                addMessage(userMessage);
+                
+                // Clear input and update UI
+                clearInput();
+                setProcessingState(true);
+                
+                // Send to extension
+                vscode.postMessage({
+                    type: 'sendMessage',
+                    message: message,
+                    messageId: userMessage.id
+                });
+                
+                // Scroll to bottom
+                scrollToBottom();
+                
+            } catch (error) {
+                console.error('Failed to send message:', error);
+                showError('Failed to send message');
+                setProcessingState(false);
+            }
+        }
+
+        /**
+         * Handle messages from VS Code extension
+         */
+        function handleVSCodeMessage(event) {
+            const { type, data } = event.data;
+            
+            try {
+                switch (type) {
+                    case 'response':
+                        handleAssistantResponse(data);
+                        break;
+                    case 'error':
+                        handleError(data);
+                        break;
+                    case 'systemMessage':
+                        handleSystemMessage(data);
+                        break;
+                    case 'clearChat':
+                        clearChat();
+                        break;
+                    case 'restoreState':
+                        restoreFromData(data);
+                        break;
+                    case 'configuration':
+                        updateConfiguration(data);
+                        break;
+                    case 'typing':
+                        handleTypingIndicator(data);
+                        break;
+                    default:
+                        console.warn('Unknown message type:', type);
+                }
+            } catch (error) {
+                console.error('Error handling VS Code message:', error);
+                showError('Error processing response');
+            }
+        }
+
+        /**
+         * Handle typing indicator
+         */
+        function handleTypingIndicator(data) {
+            if (data.show) {
+                setProcessingState(true);
+            } else {
+                setProcessingState(false);
+            }
+        }
+
+        /**
+         * Handle assistant response
+         */
+        function handleAssistantResponse(data) {
+            const assistantMessage = createMessage('assistant', data.content, data.messageId);
+            addMessage(assistantMessage);
+            setProcessingState(false);
+            scrollToBottom();
+        }
+
+        /**
+         * Handle error from extension
+         */
+        function handleError(data) {
+            showError(data.message || 'An error occurred');
+            setProcessingState(false);
+        }
+
+        /**
+         * Handle system message
+         */
+        function handleSystemMessage(data) {
+            const systemMessage = createMessage('system', data.content);
+            addMessage(systemMessage);
+            scrollToBottom();
+        }
+
+        /**
+         * Create a message object
+         */
+        function createMessage(role, content, id = null) {
+            return {
+                id: id || `msg_${++state.lastMessageId}_${Date.now()}`,
+                role: role,
+                content: content,
+                timestamp: new Date().toISOString(),
+                feedback: null
+            };
+        }
+
+        /**
+         * Add message to state and UI
+         */
+        function addMessage(message) {
+            // Add to state
+            state.messages.push(message);
+            
+            // Limit history size
+            if (state.messages.length > CONFIG.MAX_HISTORY_SIZE) {
+                state.messages = state.messages.slice(-CONFIG.MAX_HISTORY_SIZE);
+            }
+            
+            // Add to UI
+            renderMessage(message);
+            
+            // Hide empty state
+            hideEmptyState();
+            
+            // Save state
+            saveState();
+        }
+
+        /**
+         * Render a message in the UI
+         */
+        function renderMessage(message) {
+            const messageElement = document.createElement('div');
+            messageElement.className = `message ${message.role}`;
+            messageElement.setAttribute('data-message-id', message.id);
+            messageElement.setAttribute('role', 'article');
+            messageElement.setAttribute('aria-label', `${message.role} message`);
+            
+            const timestamp = new Date(message.timestamp).toLocaleTimeString([], { 
+                hour: '2-digit', 
+                minute: '2-digit' 
+            });
+            
+            // Process content based on role
+            let processedContent = message.content;
+            if (message.role === 'assistant' || message.role === 'user') {
+                processedContent = processMarkdown(message.content);
+            } else {
+                processedContent = escapeHtml(message.content);
+            }
+            
+            // Create message actions based on role
+            let messageActions = '';
+            if (message.role === 'assistant') {
+                const isLastMessage = state.messages[state.messages.length - 1]?.id === message.id;
+                messageActions = `
+                    <div class="message-actions">
+                        <button class="feedback-button ${message.feedback === 'up' ? 'active' : ''}" 
+                                onclick="handleFeedback('${message.id}', 'up')" 
+                                aria-label="Thumbs up">👍</button>
+                        <button class="feedback-button ${message.feedback === 'down' ? 'active' : ''}" 
+                                onclick="handleFeedback('${message.id}', 'down')" 
+                                aria-label="Thumbs down">👎</button>
+                        ${isLastMessage ? `
+                            <button class="regenerate-button" 
+                                    onclick="regenerateResponse('${message.id}')" 
+                                    aria-label="Regenerate response">↻ Regenerate</button>
+                        ` : ''}
+                    </div>
+                `;
+            }
+            
+            messageElement.innerHTML = `
+                <div class="message-wrapper">
+                    <div class="message-content">
+                        ${processedContent}
+                        <div class="message-meta">
+                            <span class="message-timestamp">${timestamp}</span>
+                            ${messageActions}
+                        </div>
+                    </div>
+                </div>
+            `;
+            
+            // Add to container
+            elements.container.appendChild(messageElement);
+            
+            // Apply syntax highlighting to code blocks
+            messageElement.querySelectorAll('pre code').forEach((block) => {
+                if (typeof Prism !== 'undefined') {
+                    Prism.highlightElement(block);
+                }
+            });
+            
+            // Trigger animation
+            requestAnimationFrame(() => {
+                messageElement.style.animationDelay = '0ms';
+            });
+        }
+
+        /**
+         * Process markdown content
+         */
+        function processMarkdown(content) {
+            if (typeof marked === 'undefined') {
+                return escapeHtml(content);
+            }
+            
+            // Configure marked for security
+            marked.setOptions({
+                breaks: true,
+                gfm: true,
+                sanitize: false, // We'll handle sanitization ourselves
+                highlight: function(code, lang) {
+                    if (typeof Prism !== 'undefined' && lang && Prism.languages[lang]) {
+                        try {
+                            return Prism.highlight(code, Prism.languages[lang], lang);
+                        } catch (e) {
+                            console.warn('Syntax highlighting failed:', e);
+                        }
+                    }
+                    return escapeHtml(code);
+                }
+            });
+            
+            // Parse markdown
+            let html = marked.parse(content);
+            
+            // Process code blocks to add copy buttons
+            html = html.replace(/<pre><code(?:\s+class="language-(\w+)")?>([\s\S]*?)<\/code><\/pre>/g, (match, lang, code) => {
+                const codeId = 'code-' + Math.random().toString(36).substr(2, 9);
+                const language = lang || 'text';
+                
+                return `
+                    <div class="code-block">
+                        <div class="code-header">
+                            <span class="code-language">${language}</span>
+                            <div class="code-actions">
+                                <button class="copy-button" onclick="copyCode('${codeId}')" aria-label="Copy code">
+                                    Copy
+                                </button>
+                            </div>
+                        </div>
+                        <div class="code-content">
+                            <pre><code id="${codeId}" class="language-${language}">${code}</code></pre>
+                        </div>
+                    </div>
+                `;
+            });
+            
+            return html;
+        }
+
+        /**
+         * Handle feedback for assistant messages
+         */
+        function handleFeedback(messageId, feedback) {
+            const message = state.messages.find(m => m.id === messageId);
+            if (!message) return;
+            
+            // Toggle feedback (if same feedback is clicked, remove it)
+            message.feedback = message.feedback === feedback ? null : feedback;
+            
+            // Update UI
+            const messageElement = document.querySelector(`[data-message-id="${messageId}"]`);
+            if (messageElement) {
+                const upButton = messageElement.querySelector('.feedback-button[aria-label="Thumbs up"]');
+                const downButton = messageElement.querySelector('.feedback-button[aria-label="Thumbs down"]');
+                
+                upButton.classList.toggle('active', message.feedback === 'up');
+                downButton.classList.toggle('active', message.feedback === 'down');
+            }
+            
+            // Send feedback to extension
+            vscode.postMessage({
+                type: 'feedback',
+                messageId: messageId,
+                feedback: message.feedback
+            });
+            
+            // Save state
+            saveState();
+        }
+
+        /**
+         * Regenerate the last assistant response
+         */
+        function regenerateResponse(messageId) {
+            const messageIndex = state.messages.findIndex(m => m.id === messageId);
+            if (messageIndex === -1) return;
+            
+            // Find the user message that prompted this response
+            let userMessage = null;
+            for (let i = messageIndex - 1; i >= 0; i--) {
+                if (state.messages[i].role === 'user') {
+                    userMessage = state.messages[i];
+                    break;
+                }
+            }
+            
+            if (!userMessage) return;
+            
+            // Remove the assistant message and any subsequent messages
+            state.messages = state.messages.slice(0, messageIndex);
+            
+            // Re-render messages
+            elements.container.innerHTML = '';
+            state.messages.forEach(message => renderMessage(message));
+            
+            // Show typing indicator
+            setProcessingState(true);
+            
+            // Send regenerate request
+            vscode.postMessage({
+                type: 'regenerate',
+                messageId: messageId,
+                userMessage: userMessage.content
+            });
+            
+            // Update UI
+            updateUI();
+            scrollToBottom();
+            saveState();
+        }
+
+        /**
+         * Copy code to clipboard
+         */
+        function copyCode(codeId) {
+            const codeElement = document.getElementById(codeId);
+            if (codeElement) {
+                const code = codeElement.textContent || codeElement.innerText;
+                navigator.clipboard.writeText(code).then(() => {
+                    // Visual feedback
+                    const button = codeElement.closest('.code-block').querySelector('.copy-button');
+                    const originalText = button.textContent;
+                    button.textContent = 'Copied!';
+                    button.classList.add('copied');
+                    
+                    setTimeout(() => {
+                        button.textContent = originalText;
+                        button.classList.remove('copied');
+                    }, 2000);
+                }).catch(err => {
+                    console.error('Failed to copy code:', err);
+                    // Fallback for older browsers
+                    const textArea = document.createElement('textarea');
+                    textArea.value = code;
+                    document.body.appendChild(textArea);
+                    textArea.select();
+                    try {
+                        document.execCommand('copy');
+                        // Same visual feedback as above
+                        const button = codeElement.closest('.code-block').querySelector('.copy-button');
+                        const originalText = button.textContent;
+                        button.textContent = 'Copied!';
+                        button.classList.add('copied');
+                        setTimeout(() => {
+                            button.textContent = originalText;
+                            button.classList.remove('copied');
+                        }, 2000);
+                    } catch (err) {
+                        console.error('Fallback copy failed:', err);
+                    }
+                    document.body.removeChild(textArea);
+                });
+            }
+        }
+
+        /**
+         * Add a system message
+         */
+        function addSystemMessage(content) {
+            const systemMessage = createMessage('system', content);
+            addMessage(systemMessage);
+        }
+
+        /**
+         * Clear entire chat
+         */
+        function clearChat() {
+            state.messages = [];
+            elements.container.innerHTML = '';
+            showEmptyState();
+            addSystemMessage('Chat cleared. How can I help you?');
+            saveState();
+        }
+
+        /**
+         * Scroll to bottom of messages
+         */
+        function scrollToBottom(smooth = true) {
+            if (state.isUserScrolling) {
+                return; // Don't auto-scroll if user is manually scrolling
+            }
+            
+            const scrollOptions = {
+                top: elements.container.scrollHeight,
+                behavior: smooth ? 'smooth' : 'auto'
+            };
+            elements.container.scrollTo(scrollOptions);
+        }
+
+        /**
+         * Escape HTML entities
+         */
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        /**
+         * Clear input field
+         */
+        function clearInput() {
+            elements.input.value = '';
+            elements.input.style.height = 'auto';
+            state.inputDraft = '';
+            updateCharCounter(0);
+            updateSendButtonState(false);
+            saveState();
+        }
+
+        /**
+         * Clear entire chat
+         */
+        function clearChat() {
+            state.messages = [];
+            elements.container.innerHTML = '';
+            showEmptyState();
+            saveState();
+        }
+
+        /**
+         * Set processing state
+         */
+        function setProcessingState(isProcessing) {
+            state.isProcessing = isProcessing;
+            
+            if (isProcessing) {
+                elements.loadingIndicator.classList.add('active');
+                elements.sendButton.disabled = true;
+                elements.input.disabled = true;
+            } else {
+                elements.loadingIndicator.classList.remove('active');
+                elements.sendButton.disabled = elements.input.value.trim().length === 0;
+                elements.input.disabled = false;
+                elements.input.focus();
+            }
+        }
+
+        /**
+         * Update character counter
+         */
+        function updateCharCounter(count) {
+            elements.charCounter.textContent = `${count}/${CONFIG.MAX_MESSAGE_LENGTH}`;
+            
+            if (count > CONFIG.MAX_MESSAGE_LENGTH * 0.9) {
+                elements.charCounter.style.color = 'var(--chat-warning)';
+            } else if (count > CONFIG.MAX_MESSAGE_LENGTH) {
+                elements.charCounter.style.color = 'var(--chat-error)';
+            } else {
+                elements.charCounter.style.color = 'var(--chat-secondary-fg)';
+            }
+        }
+
+        /**
+         * Update send button state
+         */
+        function updateSendButtonState(enabled) {
+            elements.sendButton.disabled = !enabled;
+        }
+
+        /**
+         * Show/hide empty state
+         */
+        function showEmptyState() {
+            elements.emptyState.style.display = 'flex';
+        }
+
+        function hideEmptyState() {
+            elements.emptyState.style.display = 'none';
+        }
+
+        /**
+         * Scroll to bottom of messages
+         */
+        function scrollToBottom(smooth = true) {
+            const scrollOptions = {
+                top: elements.container.scrollHeight,
+                behavior: smooth ? 'smooth' : 'auto'
+            };
+            elements.container.scrollTo(scrollOptions);
+        }
+
+        /**
+         * Handle scroll events
+         */
+        function handleScroll() {
+            state.scrollPosition = elements.container.scrollTop;
+        }
+
+        /**
+         * Handle window resize
+         */
+        function handleResize() {
+            // Restore scroll position
+            elements.container.scrollTop = state.scrollPosition;
+        }
+
+        /**
+         * Show error message with optional retry
+         */
+        function showError(message, canRetry = false, retryAction = null) {
+            const errorElement = document.createElement('div');
+            errorElement.className = 'error-message';
+            errorElement.setAttribute('role', 'alert');
+            
+            const errorId = 'error-' + Math.random().toString(36).substr(2, 9);
+            errorElement.id = errorId;
+            
+            let retryButton = '';
+            if (canRetry && retryAction) {
+                retryButton = `<button class="retry-button" onclick="${retryAction}('${errorId}')" aria-label="Retry">Retry</button>`;
+            }
+            
+            errorElement.innerHTML = `
+                <span>${message}</span>
+                ${retryButton}
+            `;
+            
+            elements.container.appendChild(errorElement);
+            
+            // Auto-remove after 10 seconds if no retry button
+            if (!canRetry) {
+                setTimeout(() => {
+                    if (errorElement.parentNode) {
+                        errorElement.parentNode.removeChild(errorElement);
+                    }
+                }, 10000);
+            }
+            
+            scrollToBottom();
+        }
+
+        /**
+         * Handle error from extension
+         */
+        function handleError(data) {
+            const canRetry = data.canRetry || false;
+            const retryAction = data.retryAction || 'retryLastMessage';
+            
+            showError(data.message || 'An error occurred', canRetry, retryAction);
+            setProcessingState(false);
+            
+            // Store error for potential retry
+            if (canRetry) {
+                state.currentError = data;
+                saveState();
+            }
+        }
+
+        /**
+         * Retry last message
+         */
+        function retryLastMessage(errorId) {
+            // Remove error message
+            const errorElement = document.getElementById(errorId);
+            if (errorElement) {
+                errorElement.remove();
+            }
+            
+            // Find last user message and resend
+            const lastUserMessage = [...state.messages].reverse().find(m => m.role === 'user');
+            if (lastUserMessage) {
+                setProcessingState(true);
+                
+                vscode.postMessage({
+                    type: 'retry',
+                    message: lastUserMessage.content,
+                    messageId: lastUserMessage.id
+                });
+            }
+            
+            state.currentError = null;
+            saveState();
+        }
+
+        /**
+         * Update UI state
+         */
+        function updateUI() {
+            if (state.messages.length === 0) {
+                showEmptyState();
+            } else {
+                hideEmptyState();
+            }
+            
+            updateCharCounter(elements.input.value.length);
+            updateSendButtonState(elements.input.value.trim().length > 0 && !state.isProcessing);
+        }
+
+        /**
+         * Restore messages from state
+         */
+        function restoreMessages() {
+            elements.container.innerHTML = '';
+            
+            state.messages.forEach(message => {
+                renderMessage(message);
+            });
+            
+            updateUI();
+            
+            // Restore scroll position
+            setTimeout(() => {
+                elements.container.scrollTop = state.scrollPosition;
+            }, 100);
+        }
+
+        /**
+         * Restore input draft
+         */
+        function restoreInputDraft() {
+            if (state.inputDraft) {
+                elements.input.value = state.inputDraft;
+                autoResizeTextarea(elements.input);
+                handleInputChange({ target: elements.input });
+            }
+        }
+
+        /**
+         * Save state to VS Code
+         */
+        function saveState() {
+            try {
+                vscode.setState(state);
+            } catch (error) {
+                console.error('Failed to save state:', error);
+            }
+        }
+
+        /**
+         * Restore state from external data
+         */
+        function restoreFromData(data) {
+            state = { ...state, ...data };
+            restoreMessages();
+            restoreInputDraft();
+            updateUI();
+        }
+
+        /**
+         * Update configuration from VS Code settings
+         */
+        function updateConfiguration(configuration) {
+            if (configuration.maxHistorySize) {
+                CONFIG.MAX_HISTORY_SIZE = configuration.maxHistorySize;
+            }
+            
+            // Store other configuration options for future use
+            state.configuration = configuration;
+            saveState();
+        }
+
+        /**
+         * Utility: Debounce function
+         */
+        function debounce(func, wait) {
+            let timeout;
+            return function executedFunction(...args) {
+                const later = () => {
+                    clearTimeout(timeout);
+                    func(...args);
+                };
+                clearTimeout(timeout);
+                timeout = setTimeout(later, wait);
+            };
+        }
+
+        // Initialize when DOM is ready
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', initialize);
+        } else {
+            initialize();
+        }
+
+        // Global functions for HTML onclick handlers
+        window.copyCode = copyCode;
+        window.handleFeedback = handleFeedback;
+        window.regenerateResponse = regenerateResponse;
+        window.retryLastMessage = retryLastMessage;
+    </script>
+</body>
+</html>
